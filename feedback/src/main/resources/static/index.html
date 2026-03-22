@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Feedback System</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f0f4f8;
+      min-height: 100vh;
+      padding: 30px 20px;
+    }
+
+    h1 {
+      text-align: center;
+      color: #2d3748;
+      margin-bottom: 30px;
+      font-size: 2rem;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: auto;
+    }
+
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 28px;
+      margin-bottom: 24px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+
+    .card h2 {
+      color: #4a5568;
+      margin-bottom: 20px;
+      font-size: 1.2rem;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 10px;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      border: 1px solid #cbd5e0;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      transition: border 0.2s;
+    }
+
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    textarea { height: 90px; resize: vertical; }
+
+    .stars { display: flex; gap: 6px; margin-bottom: 16px; }
+    .stars span {
+      font-size: 1.8rem;
+      cursor: pointer;
+      color: #cbd5e0;
+      transition: color 0.2s;
+    }
+    .stars span.active { color: #f6ad55; }
+
+    button {
+      background: #667eea;
+      color: white;
+      border: none;
+      padding: 12px 28px;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    button:hover { background: #5a67d8; }
+
+    #msg {
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 8px;
+      display: none;
+      font-weight: 500;
+    }
+
+    .success { background: #c6f6d5; color: #276749; display: block !important; }
+    .error   { background: #fed7d7; color: #9b2c2c; display: block !important; }
+
+    /* Feedback list */
+    .feedback-item {
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 14px;
+      background: #f7fafc;
+    }
+
+    .feedback-item .fname  { font-weight: 700; color: #2d3748; }
+    .feedback-item .femail { font-size: 0.82rem; color: #718096; }
+    .feedback-item .fmsg   { margin: 8px 0; color: #4a5568; }
+    .feedback-item .fstars { color: #f6ad55; font-size: 1rem; }
+
+    /* Summary box */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      text-align: center;
+    }
+
+    .summary-box {
+      background: #ebf4ff;
+      border-radius: 10px;
+      padding: 18px;
+    }
+
+    .summary-box .val {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #3182ce;
+    }
+
+    .summary-box .lbl {
+      font-size: 0.85rem;
+      color: #4a5568;
+      margin-top: 4px;
+    }
+
+    .tab-btns { display: flex; gap: 10px; margin-bottom: 20px; }
+    .tab-btn  {
+      padding: 8px 20px;
+      border-radius: 20px;
+      border: 2px solid #667eea;
+      background: white;
+      color: #667eea;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    .tab-btn.active { background: #667eea; color: white; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>📝 Feedback System</h1>
+
+  <!-- SUBMIT FORM -->
+  <div class="card">
+    <h2>Submit Feedback</h2>
+    <input type="text"  id="name"    placeholder="Your Name" />
+    <input type="email" id="email"   placeholder="Your Email" />
+    <textarea           id="message" placeholder="Your Message..."></textarea>
+
+    <div class="stars" id="stars">
+      <span data-val="1">★</span>
+      <span data-val="2">★</span>
+      <span data-val="3">★</span>
+      <span data-val="4">★</span>
+      <span data-val="5">★</span>
+    </div>
+    <input type="hidden" id="rating" value="0" />
+
+    <button onclick="submitFeedback()">Submit Feedback</button>
+    <div id="msg"></div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tab-btns">
+    <button class="tab-btn active" onclick="showTab('list')">All Feedback</button>
+    <button class="tab-btn"        onclick="showTab('summary')">Summary</button>
+  </div>
+
+  <!-- FEEDBACK LIST -->
+  <div class="card" id="tab-list">
+    <h2>All Feedback</h2>
+    <div id="feedbackList">Loading...</div>
+  </div>
+
+  <!-- SUMMARY (SOAP) -->
+  <div class="card" id="tab-summary" style="display:none;">
+    <h2>Feedback Summary (via SOAP)</h2>
+    <div class="summary-grid">
+      <div class="summary-box">
+        <div class="val" id="s-total">—</div>
+        <div class="lbl">Total Responses</div>
+      </div>
+      <div class="summary-box">
+        <div class="val" id="s-avg">—</div>
+        <div class="lbl">Average Rating</div>
+      </div>
+      <div class="summary-box" style="grid-column:span 1">
+        <div class="val" style="font-size:1rem;" id="s-name">—</div>
+        <div class="lbl">Latest Respondent</div>
+      </div>
+    </div>
+    <br/>
+    <p style="color:#718096; font-size:0.9rem;">Latest message: <em id="s-msg">—</em></p>
+  </div>
+</div>
+
+<script>
+  // ── Star rating ──────────────────────────────────────────────
+  document.querySelectorAll('#stars span').forEach(star => {
+    star.addEventListener('click', () => {
+      const val = parseInt(star.dataset.val);
+      document.getElementById('rating').value = val;
+      document.querySelectorAll('#stars span').forEach((s, i) => {
+        s.classList.toggle('active', i < val);
+      });
+    });
+  });
+
+  // ── Tab switching ────────────────────────────────────────────
+  function showTab(tab) {
+    document.getElementById('tab-list').style.display    = tab === 'list'    ? 'block' : 'none';
+    document.getElementById('tab-summary').style.display = tab === 'summary' ? 'block' : 'none';
+    document.querySelectorAll('.tab-btn').forEach((b, i) => {
+      b.classList.toggle('active', (i === 0 && tab === 'list') || (i === 1 && tab === 'summary'));
+    });
+    if (tab === 'summary') loadSoapSummary();
+  }
+
+  // ── AJAX: Submit feedback (JSON POST) ────────────────────────
+  function submitFeedback() {
+    const name    = document.getElementById('name').value.trim();
+    const email   = document.getElementById('email').value.trim();
+    const message = document.getElementById('message').value.trim();
+    const rating  = parseInt(document.getElementById('rating').value);
+    const msgBox  = document.getElementById('msg');
+
+    if (!name || !email || !message || rating === 0) {
+      msgBox.className = 'error';
+      msgBox.textContent = 'Please fill all fields and select a rating.';
+      return;
+    }
+
+    fetch('/api/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email, message, rating })
+    })
+    .then(res => res.json())
+    .then(() => {
+      msgBox.className = 'success';
+      msgBox.textContent = '✅ Feedback submitted successfully!';
+      document.getElementById('name').value    = '';
+      document.getElementById('email').value   = '';
+      document.getElementById('message').value = '';
+      document.getElementById('rating').value  = '0';
+      document.querySelectorAll('#stars span').forEach(s => s.classList.remove('active'));
+      loadFeedbackList();
+    })
+    .catch(() => {
+      msgBox.className = 'error';
+      msgBox.textContent = '❌ Submission failed. Try again.';
+    });
+  }
+
+  // ── AJAX: Load all feedback (JSON GET) ──────────────────────
+  function loadFeedbackList() {
+    fetch('/api/feedback')
+      .then(res => res.json())
+      .then(data => {
+        const container = document.getElementById('feedbackList');
+        if (data.length === 0) {
+          container.innerHTML = '<p style="color:#718096">No feedback yet. Be the first!</p>';
+          return;
+        }
+        container.innerHTML = [...data].reverse().map(f => `
+          <div class="feedback-item">
+            <div class="fname">${f.name} <span class="femail">&lt;${f.email}&gt;</span></div>
+            <div class="fmsg">${f.message}</div>
+            <div class="fstars">${'★'.repeat(f.rating)}${'☆'.repeat(5 - f.rating)}
+              <span style="color:#718096;font-size:0.85rem;"> (${f.rating}/5)</span>
+            </div>
+          </div>
+        `).join('');
+      });
+  }
+
+  // ── AJAX: Load SOAP summary (XML POST) ──────────────────────
+  function loadSoapSummary() {
+    const soapBody = `
+      <soapenv:Envelope
+        xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"
+        xmlns:fb="http://example.com/feedback">
+        <soapenv:Header/>
+        <soapenv:Body>
+          <fb:getFeedbackSummaryRequest>
+            <fb:request>summary</fb:request>
+          </fb:getFeedbackSummaryRequest>
+        </soapenv:Body>
+      </soapenv:Envelope>`;
+
+    fetch('/ws', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/xml' },
+      body: soapBody
+    })
+    .then(res => res.text())
+    .then(xml => {
+      const parser = new DOMParser();
+      const doc    = parser.parseFromString(xml, 'text/xml');
+
+      const get = tag => {
+        const el = doc.getElementsByTagNameNS('http://example.com/feedback', tag)[0];
+        return el ? el.textContent : '—';
+      };
+
+      document.getElementById('s-total').textContent = get('totalCount');
+      document.getElementById('s-avg').textContent   = get('averageRating') + ' ★';
+      document.getElementById('s-name').textContent  = get('latestName');
+      document.getElementById('s-msg').textContent   = get('latestMessage');
+    })
+    .catch(() => {
+      document.getElementById('s-total').textContent = 'Error';
+    });
+  }
+
+  // Load on page start
+  loadFeedbackList();
+</script>
+</body>
+</html>
